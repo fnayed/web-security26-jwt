@@ -120,3 +120,18 @@ are listed in [screenshots/README.md](screenshots/README.md).
 
 `AccessTests` builds real tokens through `JwtService` and asserts the same
 status codes as the access matrix — 13 tests, all green.
+
+## Audit notes
+
+Every item carries audit notes — `createdBy`, `createdDate`, `lastModifiedBy`,
+`lastModifiedDate` and `version` — filled by Spring Data JPA auditing from the
+JWT of the request that wrote the row.
+
+* [How it works](docs/audit-notes.md)
+* [Screenshots](screenshots/audit/) — five Postman requests covering the notes
+* [Postman collection](postman/audit-notes.postman_collection.json)
+* [AuditTests.java](src/test/java/chnu/edu/websecurity26/AuditTests.java)
+
+```bash
+curl -H "Authorization: Bearer <token>" http://localhost:8080/api/v1/items/audit
+```
