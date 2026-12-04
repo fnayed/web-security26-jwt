@@ -1,0 +1,7 @@
+services:
+  app:
+    build: .
+    image: web-security26:1.0.0
+    container_name: web-security26
+    ports:
+      - "8080:8080"

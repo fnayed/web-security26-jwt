@@ -1,0 +1,366 @@
+{
+  "info": {
+    "name": "web-security26 — JWT access control",
+    "description": "Access to routes with different authorities, protected by a JWT bearer token. Run the requests top to bottom: the three authenticate requests store their tokens into collection variables, the rest reuse them.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "userToken", "value": "" },
+    { "key": "adminToken", "value": "" },
+    { "key": "superToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "01 — POST /auth/authenticate (user) → 200, token issued",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('userToken', body.accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('role is USER', () => pm.expect(body.role).to.eql('USER'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"user\",\n  \"password\": \"user\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "02 — GET /api/v1/items without token → 401 Unauthorized",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "03 — GET /api/v1/items with broken token → 401 Invalid JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer broken.token.value" }],
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "04 — GET /api/v1/items with USER token → 200 (authority item:read)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "05 — GET /api/v1/items/hello/user with USER token → 200 (role USER)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/hello/user",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "hello", "user"]
+        }
+      }
+    },
+    {
+      "name": "06 — GET /api/v1/items/hello/admin with USER token → 403 Forbidden",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/hello/admin",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "hello", "admin"]
+        }
+      }
+    },
+    {
+      "name": "07 — POST /api/v1/items with USER token → 403 (no item:write)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{userToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mouse\",\n  \"description\": \"Logitech MX Master\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "08 — POST /auth/authenticate (admin) → 200, authorities item:read + item:write",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('adminToken', body.accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has item:write', () => pm.expect(body.authorities).to.include('item:write'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "09 — GET /api/v1/items/hello/admin with ADMIN token → 200 (role ADMIN)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/hello/admin",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "hello", "admin"]
+        }
+      }
+    },
+    {
+      "name": "10 — POST /api/v1/items with ADMIN token → 201 Created (item:write)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.collectionVariables.set('createdItemId', pm.response.json().id);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Mouse\",\n  \"description\": \"Logitech MX Master\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "11 — DELETE /api/v1/items/{id} with ADMIN token → 403 (no item:delete)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/{{createdItemId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "{{createdItemId}}"]
+        }
+      }
+    },
+    {
+      "name": "12 — GET /api/v1/admin/users with ADMIN token → 403 (no user:manage)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('403 Forbidden', () => pm.response.to.have.status(403));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/admin/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "admin", "users"]
+        }
+      }
+    },
+    {
+      "name": "13 — POST /auth/authenticate (superadmin) → 200, all authorities",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('superToken', body.accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('has item:delete', () => pm.expect(body.authorities).to.include('item:delete'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"superadmin\",\n  \"password\": \"superadmin\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "14 — DELETE /api/v1/items/{id} with SUPERADMIN token → 204 (item:delete)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('204 No Content', () => pm.response.to.have.status(204));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/{{createdItemId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "{{createdItemId}}"]
+        }
+      }
+    },
+    {
+      "name": "15 — GET /api/v1/admin/users with SUPERADMIN token → 200 (user:manage)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": ["pm.test('200 OK', () => pm.response.to.have.status(200));"]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/admin/users",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "admin", "users"]
+        }
+      }
+    },
+    {
+      "name": "16 — GET /api/v1/items/me with SUPERADMIN token → 200, authorities from token",
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/me",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "me"]
+        }
+      }
+    },
+    {
+      "name": "17 — POST /auth/authenticate with wrong password → 401 Bad credentials",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrong-password\"\n}"
+        },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    }
+  ]
+}
