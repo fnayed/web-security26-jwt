@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>web-security26</title>
+</head>
+<body>
+<h1>web-security26 — JWT access control</h1>
+<p>This page is public. Everything under /api/v1 requires a JWT in the Authorization header.</p>
+<ul>
+    <li>POST /auth/authenticate — get a token</li>
+    <li>GET /api/v1/items — needs authority item:read</li>
+    <li>GET /api/v1/items/hello/admin — needs role ADMIN</li>
+    <li>DELETE /api/v1/items/{id} — needs authority item:delete</li>
+</ul>
+</body>
+</html>
