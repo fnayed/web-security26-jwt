@@ -1,0 +1,224 @@
+{
+  "info": {
+    "name": "web-security26 — audit notes with JWT",
+    "description": "Five requests that show the audit notes (createdBy, createdDate, lastModifiedBy, lastModifiedDate, version) being written from the JWT of the request that touched the row. Run the two authenticate requests first, then 1..5 in order.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminToken", "value": "" },
+    { "key": "superToken", "value": "" },
+    { "key": "userToken", "value": "" },
+    { "key": "auditedItemId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "00a — authenticate as admin (stores adminToken)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('adminToken', pm.response.json().accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"admin\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "00b — authenticate as superadmin (stores superToken)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('superToken', pm.response.json().accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"superadmin\",\n  \"password\": \"superadmin\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "00c — authenticate as user (stores userToken)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.collectionVariables.set('userToken', pm.response.json().accessToken);",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "body": { "mode": "raw", "raw": "{\n  \"username\": \"user\",\n  \"password\": \"user\"\n}" },
+        "url": { "raw": "{{baseUrl}}/auth/authenticate", "host": ["{{baseUrl}}"], "path": ["auth", "authenticate"] }
+      }
+    },
+    {
+      "name": "1 — POST /api/v1/items with ADMIN token → createdBy taken from the JWT",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.collectionVariables.set('auditedItemId', body.id);",
+              "pm.test('201 Created', () => pm.response.to.have.status(201));",
+              "pm.test('createdBy is admin', () => pm.expect(body.createdBy).to.eql('admin'));",
+              "pm.test('version starts at 0', () => pm.expect(body.version).to.eql(0));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{adminToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Headset\",\n  \"description\": \"Jabra Evolve2\"\n}" },
+        "url": { "raw": "{{baseUrl}}/api/v1/items", "host": ["{{baseUrl}}"], "path": ["api", "v1", "items"] }
+      }
+    },
+    {
+      "name": "2 — GET /api/v1/items/{id}/audit with ADMIN token → audit notes of the new row",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('createdBy is admin', () => pm.expect(body.createdBy).to.eql('admin'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{adminToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/{{auditedItemId}}/audit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "{{auditedItemId}}", "audit"]
+        }
+      }
+    },
+    {
+      "name": "3 — PUT /api/v1/items/{id} with SUPERADMIN token → lastModifiedBy changes, createdBy stays",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('createdBy still admin', () => pm.expect(body.createdBy).to.eql('admin'));",
+              "pm.test('lastModifiedBy is superadmin', () => pm.expect(body.lastModifiedBy).to.eql('superadmin'));",
+              "pm.test('version bumped to 1', () => pm.expect(body.version).to.eql(1));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Authorization", "value": "Bearer {{superToken}}" }
+        ],
+        "body": { "mode": "raw", "raw": "{\n  \"name\": \"Headset\",\n  \"description\": \"Jabra Evolve2 85\"\n}" },
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/{{auditedItemId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "{{auditedItemId}}"]
+        }
+      }
+    },
+    {
+      "name": "4 — GET /api/v1/items/{id}/audit with USER token → both authors visible",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('two different authors', () => pm.expect(body.createdBy).to.not.eql(body.lastModifiedBy));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{userToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/{{auditedItemId}}/audit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "{{auditedItemId}}", "audit"]
+        }
+      }
+    },
+    {
+      "name": "5 — GET /api/v1/items/audit with SUPERADMIN token → audit notes of every row",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const body = pm.response.json();",
+              "pm.test('200 OK', () => pm.response.to.have.status(200));",
+              "pm.test('seeded rows are attributed to system', () => pm.expect(body[0].createdBy).to.eql('system'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [{ "key": "Authorization", "value": "Bearer {{superToken}}" }],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/audit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "audit"]
+        }
+      }
+    },
+    {
+      "name": "extra — GET /api/v1/items/audit without a token → 401",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/items/audit",
+          "host": ["{{baseUrl}}"],
+          "path": ["api", "v1", "items", "audit"]
+        }
+      }
+    }
+  ]
+}

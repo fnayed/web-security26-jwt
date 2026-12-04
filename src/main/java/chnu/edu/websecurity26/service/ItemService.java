@@ -1,5 +1,6 @@
 package chnu.edu.websecurity26.service;
 
+import chnu.edu.websecurity26.model.AuditNote;
 import chnu.edu.websecurity26.model.Item;
 import chnu.edu.websecurity26.repository.ItemRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,6 +18,14 @@ public class ItemService {
 
     public List<Item> findAll() {
         return itemRepository.findAll();
+    }
+
+    public List<AuditNote> auditNotes() {
+        return itemRepository.findAll().stream().map(AuditNote::of).toList();
+    }
+
+    public AuditNote auditNote(Long id) {
+        return AuditNote.of(findById(id));
     }
 
     public Item findById(Long id) {

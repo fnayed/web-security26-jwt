@@ -1,5 +1,6 @@
 package chnu.edu.websecurity26.controller;
 
+import chnu.edu.websecurity26.model.AuditNote;
 import chnu.edu.websecurity26.model.Item;
 import chnu.edu.websecurity26.service.ItemService;
 import lombok.RequiredArgsConstructor;
@@ -55,6 +56,16 @@ public class ItemController {
     @GetMapping("/hello/superadmin")
     public String helloSuperadmin() {
         return "Hello Superadmin!";
+    }
+
+    @GetMapping("/audit")
+    public List<AuditNote> auditNotes() {
+        return itemService.auditNotes();
+    }
+
+    @GetMapping("/{id}/audit")
+    public AuditNote auditNote(@PathVariable Long id) {
+        return itemService.auditNote(id);
     }
 
     @GetMapping("/{id}")
