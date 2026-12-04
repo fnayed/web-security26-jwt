@@ -1,0 +1,77 @@
+### authenticate as user
+POST http://localhost:8080/auth/authenticate
+Content-Type: application/json
+
+{
+  "username": "user",
+  "password": "user"
+}
+
+> {% client.global.set("userToken", response.body.accessToken); %}
+
+### authenticate as admin
+POST http://localhost:8080/auth/authenticate
+Content-Type: application/json
+
+{
+  "username": "admin",
+  "password": "admin"
+}
+
+> {% client.global.set("adminToken", response.body.accessToken); %}
+
+### authenticate as superadmin
+POST http://localhost:8080/auth/authenticate
+Content-Type: application/json
+
+{
+  "username": "superadmin",
+  "password": "superadmin"
+}
+
+> {% client.global.set("superToken", response.body.accessToken); %}
+
+### items without a token -> 401
+GET http://localhost:8080/api/v1/items
+
+### items with a USER token -> 200
+GET http://localhost:8080/api/v1/items
+Authorization: Bearer {{userToken}}
+
+### role route USER -> 200
+GET http://localhost:8080/api/v1/items/hello/user
+Authorization: Bearer {{userToken}}
+
+### role route ADMIN with a USER token -> 403
+GET http://localhost:8080/api/v1/items/hello/admin
+Authorization: Bearer {{userToken}}
+
+### role route ADMIN with an ADMIN token -> 200
+GET http://localhost:8080/api/v1/items/hello/admin
+Authorization: Bearer {{adminToken}}
+
+### create an item with an ADMIN token -> 201
+POST http://localhost:8080/api/v1/items
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+  "name": "Mouse",
+  "description": "Logitech MX Master"
+}
+
+### delete an item with an ADMIN token -> 403
+DELETE http://localhost:8080/api/v1/items/4
+Authorization: Bearer {{adminToken}}
+
+### delete an item with a SUPERADMIN token -> 204
+DELETE http://localhost:8080/api/v1/items/4
+Authorization: Bearer {{superToken}}
+
+### user list with an ADMIN token -> 403
+GET http://localhost:8080/api/v1/admin/users
+Authorization: Bearer {{adminToken}}
+
+### user list with a SUPERADMIN token -> 200
+GET http://localhost:8080/api/v1/admin/users
+Authorization: Bearer {{superToken}}
