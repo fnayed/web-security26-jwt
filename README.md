@@ -6,7 +6,7 @@ roles and authorities, and capture the results as screenshots.
 Spring Boot 3.3 / Java 21 / Spring Security 6 / JJWT 0.12 / H2 (in-memory).
 
 * [Access matrix](docs/access-matrix.md) — users, routes, expected status codes
-* [Screenshots](screenshots/) — 10 Postman screenshots covering the matrix
+* [Screenshots](screenshots/) — 12 Postman screenshots covering the matrix
 * [Postman collection](postman/web-security26-jwt.postman_collection.json) — 17 ready requests
 * [AccessTests.java](src/test/java/chnu/edu/websecurity26/AccessTests.java) — the same cases as JUnit tests
 
@@ -109,8 +109,8 @@ Authorization: Bearer <accessToken>
 3. `baseUrl` defaults to `http://localhost:8080` and can be changed in the
    collection variables.
 
-The collection ships 17 requests; the ten that are captured as screenshots are
-listed in [screenshots/README.md](screenshots/README.md).
+The collection ships 17 requests; the twelve that are captured as screenshots
+are listed in [screenshots/README.md](screenshots/README.md).
 
 ## Tests
 
